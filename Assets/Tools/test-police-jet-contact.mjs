@@ -79,10 +79,47 @@ const step = (previous, second = null) => {
   return traffic.update(dt, elapsed, h.position, h, 'helicopter', null, null,
     second, second ? 'helicopter' : null, true, null, previous);
 };
+function addCrashes(count) {
+  for (let i = 0; i < count; i++) traffic.wanted.offence('crash', elapsed, { again: 0 });
+}
 function setStars(stars) {
   traffic.resetPolice();
-  for (let i = 0; i < (stars === 5 ? 13 : 8); i++) traffic.wanted.offence('crash', elapsed, { again: 0 });
+  addCrashes(stars === 5 ? 13 : 8);
   assert.equal(traffic.wanted.stars, stars);
+}
+
+const slots = traffic.policeJets.slots;
+const meshes = slots.map(slot => slot.mesh);
+function expectCleanPursuit() {
+  assert.equal(traffic.wanted.stars, 0);
+  assert.equal(traffic.wanted.heat, 0);
+  assert.equal(traffic.wanted.size, 0);
+  assert.equal(traffic.pursuers.length, 0);
+  for (const slot of slots) {
+    assert.equal(slot.active, false);
+    assert.equal(slot.mesh.visible, false);
+    assert.equal(slot.previousPosition.lengthSq(), 0);
+  }
+}
+
+function verifyFreshPursuit(ending) {
+  expectCleanPursuit();
+  const retiredPositions = slots.map(slot => slot.position.clone());
+  // Observe new motion in a different part of the map without changing the pursuit state.
+  h.position.x += 500;
+  for (const [crashes, stars, ids] of [[8, 4, [0]], [5, 5, [0, 1]]]) {
+    addCrashes(crashes);
+    assert.equal(step(h.position), false);
+    assert.equal(traffic.wanted.stars, stars);
+    assert.deepEqual(slots.filter(slot => slot.active).map(slot => slot.id), ids);
+    for (const slot of slots) assert.equal(slot.mesh, meshes[slot.id]);
+    for (const id of ids) {
+      assert.ok(slots[id].mesh.visible);
+      assert.ok(slots[id].previousPosition.distanceTo(h.position) >= 250);
+      assert.ok(slots[id].position.distanceTo(retiredPositions[id]) > 100);
+    }
+  }
+  console.log(`Restart after ${ending}: same meshes, fresh motion, slots [0] then [0, 1]`);
 }
 h.position.copy(destination);
 h.speed = 0;
@@ -130,3 +167,19 @@ assert.equal(step(h.position, secondPlayer), false);
 placeJet(first, h.position.x, h.position.y, h.position.z);
 assert.equal(step(h.position, secondPlayer), true);
 console.log('T5 traffic passed: only the primary helicopter can trigger contact');
+
+// A collision is followed by the police reset used by main.js.
+traffic.resetPolice();
+verifyFreshPursuit('collision');
+traffic.resetPolice();
+verifyFreshPursuit('police reset');
+
+h.position.copy(destination);
+traffic.policeHeli.home = { x: h.position.x + 8, z: h.position.z, y: 0, heading: 0 };
+setStars(4);
+citation = null;
+for (let frame = 0; frame < 100 && !citation; frame++) assert.equal(step(h.position), false);
+assert.match(citation, /CITATION/);
+// Wait out the citation grace period without calling resetPolice.
+for (let frame = 0; frame < 6.25 / dt; frame++) assert.equal(step(h.position), false);
+verifyFreshPursuit('citation');
