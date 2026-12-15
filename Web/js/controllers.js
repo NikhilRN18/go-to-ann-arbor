@@ -744,6 +744,7 @@ class ThirdPersonControllerManager {
       this.placePersonBeside(ridden);
     }
     const active = this.entities[mode];
+    if (mode === 'helicopter' && mode !== before) active.previousFlightPosition?.copy(active.position);
     if (active.mesh) active.mesh.visible = true;
     if (active.helmet) active.helmet.visible = true;
     if (mode === 'person') active._charHidden = false;
@@ -851,6 +852,7 @@ class ThirdPersonControllerManager {
       if (ent.helmet) ent.helmet.visible = true;
     } else if (heli) {
       ent.verticalSpeed = ent.pitchAngle = ent.rollAngle = 0;
+      ent.previousFlightPosition?.copy(ent.position);
       ent.tiltPivot.rotation.x = ent.tiltPivot.rotation.z = 0;
       ent.tiltPivot.position.y = HELI_REST;
     }
@@ -5517,6 +5519,7 @@ class ThirdPersonControllerManager {
   updateHelicopter(dt, elapsed) {
     const h = this.entities.helicopter;
     if (h.craft === 'plane') return this.updatePlane(dt, elapsed);
+    (h.previousFlightPosition ??= new THREE.Vector3()).copy(h.position);
     const maxHorizSpeed = 74.6; // 167 mph, Survival Flight's Airbus H145 at its never-exceed speed
     // it climbs faster once well above the rooftops, so the ceiling is a minute and a half away, not three
     const maxVertSpeed = 16.0 + 14 * Math.min(1, Math.max(0, (h.position.y - 250) / 250));

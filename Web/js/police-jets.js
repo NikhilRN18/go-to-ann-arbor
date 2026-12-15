@@ -8,6 +8,9 @@ const SPAWN_DISTANCE = 260;
 const SPAWN_ANGLE = 0.55;
 const SPAWN_CLEARANCE = 25;
 const LOW_FLIGHT_CLEARANCE = 8;
+const JET_CONTACT_RADIUS = 8; // m around the center of the aircraft
+const HELICOPTER_CONTACT_RADIUS = 4;
+const CONTACT_DISTANCE_SQUARED = (JET_CONTACT_RADIUS + HELICOPTER_CONTACT_RADIUS) ** 2;
 const NOSE = new THREE.Vector3(0, 0, 1);
 
 function surfaceHeight(x, z) {
@@ -28,6 +31,8 @@ export function createPoliceJets(group) {
   const toward = new THREE.Vector3();
   const aim = new THREE.Quaternion();
   const angles = new THREE.Euler(0, 0, 0, 'YXZ');
+  const separation = new THREE.Vector3();
+  const relativeMotion = new THREE.Vector3();
 
   function faceTarget(position, target, minimumY = -Infinity) {
     toward.subVectors(target, position);
@@ -60,7 +65,22 @@ export function createPoliceJets(group) {
     }
   }
 
-  function update(dt, target, stars, roofAt) {
+  function reset() {
+    reconcile(null, 0);
+  }
+
+  function contactsHelicopter(slot, target, previousTargetPosition) {
+    separation.subVectors(slot.previousPosition, previousTargetPosition);
+    relativeMotion.subVectors(slot.position, target.position).sub(separation);
+    const lengthSquared = relativeMotion.lengthSq();
+    if (lengthSquared > 0) {
+      const fraction = THREE.MathUtils.clamp(-separation.dot(relativeMotion) / lengthSquared, 0, 1);
+      separation.addScaledVector(relativeMotion, fraction);
+    }
+    return separation.lengthSq() <= CONTACT_DISTANCE_SQUARED;
+  }
+
+  function update(dt, target, stars, roofAt, previousTargetPosition) {
     reconcile(target, stars, roofAt);
     for (const slot of slots) {
       if (!slot.active) continue;
@@ -70,9 +90,14 @@ export function createPoliceJets(group) {
       if (faceTarget(slot.position, target.position, minimumY)) slot.mesh.quaternion.rotateTowards(aim, TURN_RATE * dt);
       slot.direction.copy(NOSE).applyQuaternion(slot.mesh.quaternion);
       slot.position.addScaledVector(slot.direction, SPEED * dt);
+      if (previousTargetPosition && contactsHelicopter(slot, target, previousTargetPosition)) {
+        reset();
+        return true;
+      }
       slot.mesh.updateWorldMatrix(true, false);
     }
+    return false;
   }
 
-  return { slots, update, reset: () => reconcile(null, 0) };
+  return { slots, update, reset };
 }

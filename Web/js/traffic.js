@@ -4244,7 +4244,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, signalIntersections, c
   }
 
   function update(dt, elapsed, focusPos = null, playerEntity = null, activeMode = 'car', camera = null, camera2 = null,
-    playerEntity2 = null, activeMode2 = null, flyingHelicopter = false, roofAt = null) {
+    playerEntity2 = null, activeMode2 = null, flyingHelicopter = false, roofAt = null, previousHelicopterPosition = null) {
     lastClock = clock; // (the frame before's: what a vehicle checked then was seen then)
     clock = elapsed;
     // (the jaywalkers' crossings, done with)
@@ -4357,7 +4357,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, signalIntersections, c
     if (ambulance) ambulanceRun(ambulance);
     watchDriving(dt);
     pursuitTick(dt);
-    policeJets.update(dt, flyingHelicopter ? playerEntity : null, wanted.stars, roofAt);
+    const jetHit = policeJets.update(dt, flyingHelicopter ? playerEntity : null, wanted.stars, roofAt, previousHelicopterPosition);
     if (trapCar) speedTrap(trapCar, dt);
     gatherSirens();
     if (pulledForPlayer > pulledLogged && clock - pulledLogAt > 5) {
@@ -4497,6 +4497,7 @@ function createTrafficSystem(scene, sidewalks, obstacles, signalIntersections, c
       playerEntity.lastCollisionSpark = null;
     }
     updateSparks(dt);
+    return jetHit;
   }
 
   const trailUsers = [];
