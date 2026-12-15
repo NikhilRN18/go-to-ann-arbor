@@ -318,4 +318,4 @@ function createPlanes(group) {
   return { update, planes };
 }
 
-export { createPlanes };
+export { createPlanes, jetGeometry };

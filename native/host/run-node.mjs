@@ -41,7 +41,13 @@ const host = {
 };
 const pageHTML = readFileSync(join(WEB, 'index.html'), 'utf8');
 if (arg('test')) {
-  installBrowser({ ...host, ownTimers: true, log: (level, text) => out(text) }, pageHTML);
+  installBrowser({
+    ...host,
+    ownTimers: true,
+    query: tier === 'full' ? '?tier=full' : '',
+    userAgent: tier === 'full' ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) GoToAnnArbor/native' : undefined,
+    log: (level, text) => out(text)
+  }, pageHTML);
   await import(pathToFileURL(resolve(arg('test'))).href);
   process.exit(process.exitCode ?? 0);
 }

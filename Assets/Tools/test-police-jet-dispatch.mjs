@@ -30,7 +30,10 @@ console.log('T1 passed: terrain, roof, and water at all three clearances, hoveri
 
 const traffic = createTrafficSystem(scene, [], [], []);
 const slots = traffic.policeJets.slots;
-const activeIds = () => slots.filter(slot => slot.active).map(slot => slot.id);
+function activeIds() {
+  for (const slot of slots) assert.equal(slot.mesh.visible, slot.active);
+  return slots.filter(slot => slot.active).map(slot => slot.id);
+}
 assert.deepEqual(activeIds(), []);
 const original = slots.slice();
 let elapsed = 0;
@@ -39,8 +42,12 @@ function step(second = null, fly = false) {
   elapsed += dt;
   if (fly) primary.updateHelicopter(dt, elapsed);
   const entity = primary.getActiveEntity();
+  const retired = slots.filter(slot => !slot.active).map(slot => [slot, slot.position.clone()]);
   traffic.update(dt, elapsed, entity.position, entity, primary.activeMode, null, null,
     second?.getActiveEntity(), second?.activeMode, primary.isFlyingHelicopter());
+  for (const [slot, position] of retired) {
+    if (!slot.active) assert.ok(slot.position.equals(position));
+  }
   return activeIds();
 }
 
