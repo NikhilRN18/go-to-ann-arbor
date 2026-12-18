@@ -2,13 +2,14 @@ import * as THREE from 'three/webgpu';
 import { jetGeometry } from './planes.js';
 import { groundHeight, riverDepth, waterLevel } from './terrain.js';
 
-const SPEED = 95; // m/s
+const SPEED = 57; // m/s
+const JET_SCALE = 0.6;
 const TURN_RATE = 1.3; // radians/s
 const SPAWN_DISTANCE = 260;
 const SPAWN_ANGLE = 0.55;
 const SPAWN_CLEARANCE = 25;
 const LOW_FLIGHT_CLEARANCE = 8;
-const JET_CONTACT_RADIUS = 8; // m around the center of the aircraft
+const JET_CONTACT_RADIUS = 8 * JET_SCALE; // m around the center of the scaled aircraft
 const HELICOPTER_CONTACT_RADIUS = 4;
 const CONTACT_DISTANCE_SQUARED = (JET_CONTACT_RADIUS + HELICOPTER_CONTACT_RADIUS) ** 2;
 const NOSE = new THREE.Vector3(0, 0, 1);
@@ -24,6 +25,7 @@ export function createPoliceJets(group) {
   const slots = [0, 1].map((id) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `PoliceJet${id + 1}`;
+    mesh.scale.setScalar(JET_SCALE);
     mesh.visible = false;
     group.add(mesh);
     return { id, active: false, mesh, position: mesh.position, previousPosition: new THREE.Vector3(), direction: NOSE.clone() };

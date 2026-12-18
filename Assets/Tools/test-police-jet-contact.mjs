@@ -29,10 +29,11 @@ function contact(dt, previous, current, jetZ = 0) {
 for (const fps of [20, 60]) {
   const dt = 1 / fps;
   assert.equal(contact(0, start.set(-30, 150, 0), new Vector3(30, 150, 0)), true);
-  assert.equal(contact(dt, start.set(-30, 150, 0), new Vector3(30, 150, 0), -95 * dt / 2), true);
-  assert.equal(contact(dt, start.set(0, 150, 95 * dt), new Vector3(0, 150, 2 * 95 * dt)), true);
+  assert.equal(contact(dt, start.set(-30, 150, 0), new Vector3(30, 150, 0), -57 * dt / 2), true);
+  assert.equal(contact(dt, start.set(0, 150, 57 * dt), new Vector3(0, 150, 2 * 57 * dt)), true);
   assert.equal(contact(0, start.set(0, 150, 0), new Vector3(0, 150, 0)), true);
-  assert.equal(contact(0, start.set(0, 163, 0), new Vector3(0, 163, 0)), false);
+  assert.equal(contact(0, start.set(0, 158.7, 0), new Vector3(0, 158.7, 0)), true);
+  assert.equal(contact(0, start.set(0, 158.9, 0), new Vector3(0, 158.9, 0)), false);
   assert.equal(contact(dt, start.set(-30, 170, 0), new Vector3(30, 170, 0)), false);
   console.log(`T1 passed at ${fps} fps: fast crossings, zero relative motion, and altitude-separated miss`);
 }
@@ -66,7 +67,7 @@ h.speed = 70;
 cm.updateHelicopter(dt, dt);
 assert.ok(h.previousFlightPosition.equals(destination));
 assert.ok(h.position.z > destination.z);
-const offset = 11.99;
+const offset = 8.79;
 const midpoint = h.position.clone().lerp(h.previousFlightPosition, 0.5);
 placeJet(jet, midpoint.x + offset, midpoint.y, midpoint.z);
 assert.equal(jets.update(0, h, 4, null, h.previousFlightPosition), true, 'actual movement after teleport can collide');

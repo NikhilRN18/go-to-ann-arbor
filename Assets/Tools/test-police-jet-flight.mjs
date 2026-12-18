@@ -25,6 +25,7 @@ setPools(null);
 console.log('T1 passed: spawn also clears the water surface');
 assert.equal(first.mesh.geometry, second.mesh.geometry);
 assert.equal(first.mesh.material, second.mesh.material);
+for (const slot of jets.slots) assert.deepEqual(slot.mesh.scale.toArray(), [0.6, 0.6, 0.6]);
 
 for (const surface of [0, 70]) {
   const roofAt = () => surface;
@@ -46,7 +47,7 @@ assert.deepEqual(visible(), []);
 
 function validateStep(slot, before, rotation, dt) {
   assert.ok(slot.previousPosition.equals(before));
-  assert.ok(Math.abs(slot.position.distanceTo(before) - dt * 95) < 1e-8);
+  assert.ok(Math.abs(slot.position.distanceTo(before) - dt * 57) < 1e-8);
   // Three.js approximates spherical interpolation with a normalized lerp at small angles.
   assert.ok(slot.mesh.quaternion.angleTo(rotation) <= dt * 1.3 + 1e-5);
   assert.ok(new Vector3().setFromMatrixPosition(slot.mesh.matrixWorld).distanceTo(slot.position) < 1e-8);
@@ -77,18 +78,26 @@ for (const fps of [20, 60]) {
   target.position.add(new Vector3(110, 100, -30));
   const dt = 1 / fps;
   let closest = Infinity;
+  let evaded = false;
   let firstPass = false;
   let secondPass = false;
   for (let frame = 0; frame < 16 * fps; frame++) {
     const before = first.position.clone();
     const rotation = first.mesh.quaternion.clone();
     // Move the helicopter well aside just before the first pass.
-    if (frame === 2 * fps) target.position.add(new Vector3(140, -20, 0));
+    if (!evaded && before.distanceTo(target.position) < 20) {
+      const across = new Vector3(-first.direction.z, 0, first.direction.x).normalize();
+      target.position.addScaledVector(across, 25);
+      evaded = true;
+    }
     jets.update(dt, target, 4);
     validateStep(first, before, rotation, dt);
     const distance = first.position.distanceTo(target.position);
-    if (frame >= 2 * fps) {
-      if (distance > closest + 20) firstPass = true;
+    if (evaded) {
+      if (distance > closest + 20) {
+        assert.ok(closest > 8.8, 'the first pass should miss the helicopter');
+        firstPass = true;
+      }
       if (firstPass && distance < closest) { secondPass = true; break; }
       closest = Math.min(closest, distance);
     }
